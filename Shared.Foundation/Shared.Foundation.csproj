@@ -9,21 +9,20 @@
     <!-- NuGet Package Configuration -->
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <PackageId>Shared.Foundation</PackageId>
-    <Version>3.0.2</Version>
-    <PackageVersion>3.0.2</PackageVersion>
-    <AssemblyVersion>3.0.2</AssemblyVersion>
-    <FileVersion>3.0.2</FileVersion>
-    <Authors>Syed Bilal</Authors>
-    <Company>TransRe</Company>
+    <Version>4.0.0</Version>
+    <PackageVersion>4.0.0</PackageVersion>
+    <AssemblyVersion>4.0.0</AssemblyVersion>
+    <FileVersion>4.0.0</FileVersion>
+    <Authors>BuildingBlocks Contributors</Authors>
+    <Company>BuildingBlocks Contributors</Company>
     <Product>Shared Foundation Library</Product>
-    <Description>A reusable Clean Architecture foundation library providing common infrastructure and abstractions for microservices. Includes Repository Pattern, Unit of Work (with no-database support), Raw SQL Execution with Query Provider, runtime-agnostic Script Execution Abstractions, EF Core, Identity, JWT, MediatR &amp; CQRS with pipeline behaviors (Transaction, Validation, Logging, Caching), AutoMapper, Redis Caching, SignalR with Presence Tracking, Okta Authentication &amp; Authorization, and Aspose.Cells integration.</Description>
+    <Description>A reusable, vendor-neutral Clean Architecture foundation library providing common infrastructure and abstractions for microservices. Includes Repository Pattern, Unit of Work (with no-database support), Raw SQL Execution with Query Provider, runtime-agnostic Script Execution Abstractions, EF Core, Identity, JWT, MediatR &amp; CQRS with pipeline behaviors (Transaction, Validation, Logging, Caching), AutoMapper, Redis Caching, SignalR with Presence Tracking, Okta Authentication &amp; Authorization, Aspose.Cells integration, and NetTopologySuite spatial/GIS support (WGS 84 value objects, geodesic operations, EF Core spatial columns, and GeoJSON).</Description>
     <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
-      <!-- Optional: require license acceptance in NuGet UI -->
-    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
-    <PackageProjectUrl>https://github.com/yourorg/shared-foundation</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/yourorg/shared-foundation</RepositoryUrl>
-    <PackageTags>clean-architecture;cqrs;mediatr;pipeline-behaviors;repository-pattern;unit-of-work;raw-sql;query-provider;scripting;script-execution;no-database;transaction-adapter;microservices;shared-library;efcore;identity;jwt;automapper;redis;caching;signalr;okta;cors;api-gateway;validation;bulk-operations</PackageTags>
-    <PackageReleaseNotes>v3.0.2: Pin MassTransit, MassTransit.Azure.ServiceBus.Core, and MassTransit.EntityFrameworkCore to 8.5.12 (Apache-2.0 open source) so Azure Service Bus hosts start without requiring a commercial Massient v9 license.</PackageReleaseNotes>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <PackageProjectUrl>https://github.com/SyedBilal1/BuildingBlocks</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/SyedBilal1/BuildingBlocks</RepositoryUrl>
+    <PackageTags>clean-architecture;cqrs;mediatr;pipeline-behaviors;repository-pattern;unit-of-work;raw-sql;query-provider;scripting;script-execution;no-database;transaction-adapter;microservices;shared-library;efcore;identity;jwt;automapper;redis;caching;signalr;okta;cors;api-gateway;validation;bulk-operations;spatial;gis;nettopologysuite;geojson;wgs84</PackageTags>
+    <PackageReleaseNotes>v4.0.0: Breaking release. Removes the service-specific dependency-graph messaging contracts, relicenses the package under MIT, and adds opt-in NetTopologySuite spatial support (AddBuildingBlocksSpatial).</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -31,6 +30,12 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer.NetTopologySuite" Version="11.0.0" />
+
+    <!-- Spatial / GIS -->
+    <PackageReference Include="NetTopologySuite" Version="2.6.0" />
+    <PackageReference Include="NetTopologySuite.IO.GeoJSON4STJ" Version="4.0.0" />
+    <PackageReference Include="ProjNET" Version="2.1.0" />
     
     <!-- SQL Client (for Raw SQL Execution) -->
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />

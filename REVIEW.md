@@ -1,4 +1,4 @@
-# Review: TAPS.BuildingBlocks
+# Review: BuildingBlocks
 
 The shared review basis comes with the review request; these rules add what is specific to this repository.
 
@@ -9,8 +9,8 @@ R3. Registration goes through AddSharedFoundation with explicit application asse
 R4. Raw SQL execution uses parameter objects and the registered query provider for named queries; preserve enlistment in the current EF transaction (`Shared.Foundation/Infrastructure/RawSql/RawSqlExecutor.cs`).
 R5. Transaction behavior recognizes both generic and non-generic commands, excludes queries, and respects ISkipTransaction (`Shared.Foundation/Application/Behaviors/TransactionBehavior.cs`).
 R6. Complete and dispose adapter-returned transactions through their adapter so committed, rolled-back and active state stay coherent (`Shared.Foundation/Infrastructure/Persistence/UnitOfWorkTransactionAdapter.cs`).
-R7. DependencyGraph V1 messages are shared wire contracts, including package, scope, correlation and stale-generation fields; evolve them additively or publish a new version (`Shared.Foundation/Application/Contracts/DependencyGraph/DependencyGraphContracts.cs`, `AGENTS.md`).
-R8. Central exception middleware owns the standardized HTTP error payload and trace ID; retain its exception-type status mapping across service consumers (`Shared.Foundation/Common/Middleware/GlobalExceptionMiddleware.cs`).
+R7. Central exception middleware owns the standardized HTTP error payload and trace ID; retain its exception-type status mapping across service consumers (`Shared.Foundation/Common/Middleware/GlobalExceptionMiddleware.cs`).
+R8. Spatial code stays opt-in through AddBuildingBlocksSpatial, keeps Domain value objects free of NetTopologySuite types, and enforces WGS 84 (SRID 4326) for latitude/longitude values (`Shared.Foundation/Extensions/SpatialServiceExtensions.cs`).
 R9. Library behavior changes need focused Shared.Foundation tests run locally, because the packaging pipeline does not execute them (`Shared.Foundation.Tests/`, `AGENTS.md`).
 
 ## Recurring mistakes

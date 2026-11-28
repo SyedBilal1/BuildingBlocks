@@ -1,8 +1,8 @@
 # Shared.Foundation - Project Overview
 
-![Target framework](https://img.shields.io/badge/.NET-11.0-512BD4) ![Package version](https://img.shields.io/badge/Shared.Foundation-3.0.2-226B45)
+![Target framework](https://img.shields.io/badge/.NET-11.0-512BD4) ![Package version](https://img.shields.io/badge/Shared.Foundation-4.0.0-226B45)
 
-For a `net11.0` service, install with `dotnet add package Shared.Foundation --version 3.0.2`.
+For a `net11.0` service, install with `dotnet add package Shared.Foundation --version 4.0.0`.
 See the [2.x upgrade checklist](Shared.Foundation/USAGE_GUIDE.md#upgrading-from-2x-to-300) before updating an existing service.
 
 ## Purpose
@@ -105,7 +105,6 @@ This library serves as a **shared foundation layer** that can be consumed by mul
 - Azure Service Bus for deployed and emulator environments; in-memory transport is reserved for isolated tests
 - Connection-string hosting for the emulator and managed-identity hosting for Azure
 - Targeted sends apply the configured endpoint prefix exactly once
-- Versioned Dependency Graph change and calculation-orchestration contracts
 - `MessageBusOptions` bound from the `MessageBus` configuration section
 - Consuming services depend on the contract, not on a specific broker package
 
@@ -132,6 +131,14 @@ This library serves as a **shared foundation layer** that can be consumed by mul
 - `NoOpScriptExecutor` for tests, placeholders, and no-execution services
 - Common script exceptions for execution, timeout, and not-found scenarios
 - Clean Architecture compliant with no dependency on CPython, Python.NET, IronPython, or any specific scripting engine
+
+### ✓ Spatial / GIS (NetTopologySuite)
+- `GeoPoint`, `GeoPolygon`, and `BoundingBox` value objects fixed to WGS 84 (SRID 4326) with coordinate validation
+- `ISpatialService` for distances in meters/kilometers, geodesic and projected buffers, containment, intersection/overlap, and validation
+- `ICoordinateTransformationProvider` (ProjNET) with WGS 84, Web Mercator, UTM zones, and configurable WKT coordinate systems
+- `IGeometrySerializer` for WKT and RFC 7946 GeoJSON; `System.Text.Json` converters for ASP.NET Core
+- EF Core spatial columns (`geography`/`geometry`), value converters, and provider-translated query filters
+- Opt-in registration with `AddBuildingBlocksSpatial(configuration)`
 
 ### ✓ Cross-Cutting Concerns
 - Common exceptions
@@ -164,7 +171,11 @@ Shared.Foundation/
 │   │   ├── IAuditableEntity    # Auditable entity interface
 │   │   └── ISoftDeletable      # Soft delete interface
 │   └── ValueObjects/
-│       └── ValueObject         # Base class for value objects (DDD)
+│       ├── ValueObject         # Base class for value objects (DDD)
+│       └── Spatial/
+│           ├── GeoPoint        # WGS 84 latitude/longitude
+│           ├── GeoPolygon      # WGS 84 polygon with holes
+│           └── BoundingBox     # WGS 84 rectangle (radius prefilter)
 │
 ├── Application/                 # Application interfaces and abstractions
 │   ├── Interfaces/
@@ -202,8 +213,13 @@ Shared.Foundation/
 │   │   │   └── IIdentityService<TUser> # Identity operations interface
 │   │   ├── Security/
 │   │   │   └── IJwtTokenService       # JWT token interface
-│   │   └── SignalR/
-│   │       └── IPresenceTracker        # User presence tracking interface
+│   │   ├── SignalR/
+│   │   │   └── IPresenceTracker        # User presence tracking interface
+│   │   └── Spatial/
+│   │       ├── ISpatialService            # Distances, buffers, predicates, validation
+│   │       ├── IGeometryFactoryProvider   # SRID-bound geometry factories
+│   │       ├── ICoordinateTransformationProvider # CRS reprojection
+│   │       └── IGeometrySerializer        # WKT / GeoJSON
 │   ├── DTOs/
 │   │   ├── BaseDto             # Base DTO
 │   │   ├── AuditableDto        # Auditable DTO
@@ -213,12 +229,6 @@ Shared.Foundation/
 │   │       ├── ScriptExecutionRequest # Script execution request model
 │   │       ├── ScriptExecutionResult  # Script execution result model
 │   │       └── ScriptExecutionStatus  # Status enum (Succeeded/Failed/TimedOut/Cancelled/NotFound/ValidationFailed)
-│   ├── Contracts/
-│   │   └── DependencyGraph/           # Versioned cross-service contracts
-│   │       ├── DependencyNodeChangedV1 / Pricing… / Assumptions…  # Change events
-│   │       ├── RecalculateDependencyNodeV1                        # Recalc command
-│   │       ├── DependencyNode(Recalculated/PreparedForReview/RecalculationFailed)V1 # Outcomes
-│   │       └── DependencyCalculation(Context/InputRequest/InputResponse/ResultWriteRequest/PersistenceAck)V1
 │   ├── Behaviors/                     # MediatR pipeline behaviors (execution order)
 │   │   ├── LoggingBehavior            # Request/timing logging
 │   │   ├── CachingBehavior            # Caches ICacheableQuery results (+ ICacheableQuery)
@@ -237,7 +247,11 @@ Shared.Foundation/
 │   │   ├── BulkInsertService          # SqlBulkCopy-based bulk insert
 │   │   ├── NoOpBulkInsertService      # No-database bulk insert
 │   │   ├── NoOpUnitOfWork             # No-database Unit of Work for API-only services
-│   │   └── UnitOfWorkTransactionAdapter # Transaction adapter with auto-rollback
+│   │   ├── UnitOfWorkTransactionAdapter # Transaction adapter with auto-rollback
+│   │   └── Spatial/
+│   │       ├── SpatialModelBuilderExtensions # ApplySpatialConventions, HasSpatialColumnType
+│   │       ├── SpatialValueConverters  # GeoPoint/GeoPolygon column converters
+│   │       └── SpatialColumnType       # geography / geometry
 │   ├── RawSql/
 │   │   ├── RawSqlExecutor             # Raw SQL execution implementation
 │   │   ├── QueryProvider              # In-memory query storage
@@ -269,6 +283,13 @@ Shared.Foundation/
 │   ├── SignalR/
 │   │   ├── BaseNotificationHub        # SignalR hub with auth & presence
 │   │   └── PresenceTracker            # In-memory presence tracking
+│   ├── Spatial/
+│   │   ├── SpatialService             # ISpatialService implementation
+│   │   ├── CoordinateTransformationProvider # ProjNET reprojection
+│   │   ├── GeometryFactoryProvider    # NetTopologySuite factories
+│   │   ├── GeometrySerializer         # WKT / GeoJSON
+│   │   ├── SpatialOptions             # "Spatial" configuration
+│   │   └── Json/                      # GeoJSON System.Text.Json converters
 │   └── Files/
 │       ├── Interfaces/
 │       │   └── IExcelService          # Excel service interface
@@ -299,6 +320,8 @@ Shared.Foundation/
 │   │   └── PagedResult<T>             # Paginated result
 │   └── Extensions/
 │       ├── QueryableExtensions        # IQueryable extensions
+│       ├── SpatialQueryableExtensions # Spatial IQueryable filters
+│       ├── GeometryConversionExtensions # Value objects ↔ NetTopologySuite
 │       ├── StringExtensions           # String helpers
 │       └── DateTimeExtensions         # DateTime helpers
 │
@@ -318,6 +341,7 @@ Shared.Foundation/
     ├── OktaAuthorizationServiceExtensions
     ├── CorsServiceExtensions
     ├── FileServiceExtensions
+    ├── SpatialServiceExtensions       # AddBuildingBlocksSpatial
     └── SharedFoundationOptions
 ```
 
@@ -495,33 +519,6 @@ app.UseSharedFoundationExceptionHandling();
 - Publish the updated Shared.Foundation package through the existing release pipeline,
   then update all consumer package references together. Editing this source checkout alone
   does not update consumers that reference a previously published NuGet package.
-
----
-
-### Dependency Graph Orchestration Flow
-
-Source services publish change events; the orchestrator sends point-to-point recalculation
-commands; the calculation service fetches inputs and persists results over HTTP, then
-publishes a typed outcome.
-
-```mermaid
-flowchart LR
-    subgraph Source["Source service (Pricing / Assumptions)"]
-        CHG["Publish<br/>PricingDependencyNodeChangedV1 /<br/>AssumptionsDependencyNodeChangedV1"]
-    end
-    CHG --> ORCH["Dependency Graph orchestrator"]
-    ORCH -->|"Send (point-to-point)"| RECALC["RecalculateDependencyNodeV1"]
-    RECALC --> CALC["Calculation service"]
-    CALC -->|HTTP| INPUT["InputRequestV1 → InputResponseV1"]
-    CALC -->|HTTP| WRITE["ResultWriteRequestV1 → PersistenceAckV1"]
-    CALC -->|Publish outcome| RESULT{"Outcome"}
-    RESULT -->|success| OK["DependencyNodeRecalculatedV1"]
-    RESULT -->|needs review| REV["DependencyNodePreparedForReviewV1"]
-    RESULT -->|failure| FAIL["DependencyNodeRecalculationFailedV1"]
-    OK --> ORCH
-    REV --> ORCH
-    FAIL --> ORCH
-```
 
 ---
 
@@ -1036,6 +1033,12 @@ await transaction.CommitAsync(); // Commits both operations atomically
 ### Excel Processing
 - **Aspose.Cells 23.5.0** - Excel file operations
 
+### Spatial / GIS
+- **NetTopologySuite 2.6.0** - Geometry model and topology operations
+- **NetTopologySuite.IO.GeoJSON4STJ 4.0.0** - RFC 7946 GeoJSON for System.Text.Json
+- **ProjNET 2.1.0** - Coordinate reference system transformations
+- **Microsoft.EntityFrameworkCore.SqlServer.NetTopologySuite 11.0.0** - SQL Server `geography`/`geometry` mapping
+
 ### Dependency Injection
 - **Microsoft.Extensions.Options.ConfigurationExtensions 11.0.0** - Options configuration support
 
@@ -1058,6 +1061,85 @@ For Python/CPython-based microservices, keep Python runtime setup, virtual envir
 - `ScriptingServiceExtensions` for DI registration
 
 This keeps the shared library reusable across scripting engines without introducing runtime-specific dependencies into the foundation package.
+
+---
+
+## Spatial / GIS
+
+Spatial support is opt-in and built on NetTopologySuite. Latitude/longitude value objects are always WGS 84
+(SRID 4326); other coordinate systems are handled as NetTopologySuite geometries and reprojected with ProjNET.
+
+### Registration
+
+```csharp
+builder.Services.AddBuildingBlocksSpatial(builder.Configuration);
+```
+
+```json
+{
+  "Spatial": {
+    "DefaultSrid": 4326,
+    "ConfigureHttpJsonOptions": true,
+    "CoordinateSystems": { "27700": "PROJCS[\"OSGB 1936 / British National Grid\", ...]" }
+  },
+  "Database": { "UseNetTopologySuite": true }
+}
+```
+
+- Registers `IGeometryFactoryProvider`, `ICoordinateTransformationProvider`, `ISpatialService`, and
+  `IGeometrySerializer` as singletons. Options are validated at startup: `DefaultSrid` must be WGS 84 (4326),
+  Web Mercator (3857), a WGS 84 UTM zone (32601-32660, 32701-32760), or a key in `CoordinateSystems`.
+- Adds GeoJSON converters to minimal API and MVC JSON options. Set `ConfigureHttpJsonOptions` to `false` to opt out,
+  or call `JsonSerializerOptions.AddSpatialConverters()` directly.
+- `Database:UseNetTopologySuite` makes `UseSharedFoundationSqlServer` (and therefore `AddPersistence<TContext>`)
+  enable SQL Server spatial types.
+
+### Value objects and operations
+
+| Type / member | Behavior |
+|---|---|
+| `GeoPoint(latitude, longitude)` | Rejects NaN, infinity, latitude outside ±90 and longitude outside ±180 with `ValidationException` (HTTP 400) |
+| `GeoPolygon(exteriorRing, holes)` | Closes rings automatically; needs three distinct positions per ring |
+| `BoundingBox` | Inclusive `Contains`/`Intersects`; `FromRadius(center, meters)` gives an index-friendly prefilter |
+| `ISpatialService.DistanceInMeters` / `DistanceInKilometers` | Great-circle (haversine) for points; UTM-projected for other geometries |
+| `ISpatialService.Buffer` | Geodesic circle for a `GeoPoint`; meter buffer in the local UTM zone for any geometry (input SRID kept) |
+| `ISpatialService.Contains` / `Intersects` / `Overlaps` | Boundary-inclusive containment; mismatched SRIDs are reprojected to the first argument |
+| `ISpatialService.Validate` | Reports null/empty, unregistered SRID, out-of-range WGS 84 coordinates, and invalid topology |
+| `IGeometrySerializer` | WKT read/write and RFC 7946 GeoJSON (GeoJSON output requires SRID 4326) |
+| `GeometryConversionExtensions` | `GeoPoint`↔`Point`, `GeoPolygon`↔`Polygon`, `MultiPolygon`, `LineString`, `BoundingBox.ToPolygon()` (X = longitude, Y = latitude, counter-clockwise shells) |
+
+Meter-based geometry operations are limited to latitudes between 84°S and 84°N. Geodesic point buffers cannot
+enclose a pole or cross the antimeridian, and bounding boxes cannot cross the antimeridian.
+
+### Persistence and queries
+
+```csharp
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    base.OnModelCreating(modelBuilder);
+    modelBuilder.Entity<Site>(entity =>
+    {
+        entity.Property(site => site.Footprint).HasSpatialColumnType(SpatialColumnType.Geometry);
+        entity.Property(site => site.Entrance).HasGeoPointConversion();
+    });
+    modelBuilder.ApplySpatialConventions(Database.ProviderName); // geography by default on SQL Server
+}
+```
+
+Query through the repository so no `DbContext` leaves Infrastructure:
+
+```csharp
+var box = BoundingBox.FromRadius(center, radiusMeters);
+var candidates = await _unitOfWork.Repository<Site>().GetQueryable().AsNoTracking()
+    .WhereIntersectsBoundingBox(site => site.Location, box)
+    .ToListAsync(cancellationToken);
+var nearby = candidates.Where(site =>
+    _spatial.DistanceInMeters(center, site.Location.ToGeoPoint()) <= radiusMeters);
+```
+
+`WhereWithinDistance` filters in the database in provider units: meters for SQL Server `geography`, SRID units
+for `geometry` columns and SpatiaLite. `WhereIntersects` and `WhereWithin` translate to the provider's spatial
+functions and pass filter geometries as parameters.
 
 ---
 
@@ -1435,6 +1517,10 @@ The library supports three isolation strategies for shared Redis infrastructure:
 | StackExchange.Redis | 3.4.35 | Redis client |
 | Azure.Identity | 1.21.0 | Managed-identity credential resolution for Azure Service Bus |
 | Microsoft.Extensions.Options.ConfigurationExtensions | 11.0.0 | Options configuration support |
+| NetTopologySuite | 2.6.0 | Geometry model and spatial operations |
+| NetTopologySuite.IO.GeoJSON4STJ | 4.0.0 | GeoJSON System.Text.Json converters |
+| ProjNET | 2.1.0 | Coordinate system transformations |
+| Microsoft.EntityFrameworkCore.SqlServer.NetTopologySuite | 11.0.0 | SQL Server spatial types |
 
 **Note:** All SignalR packages use **System.Text.Json** for native serialization (no Newtonsoft.Json dependencies).
 
@@ -1443,37 +1529,42 @@ The library supports three isolation strategies for shared Redis infrastructure:
 ## Package Information
 
 - **Package ID:** Shared.Foundation
-- **Version:** 3.0.2
+- **Version:** 4.0.0
 - **Target Framework:** net11.0
 - **Language:** C# 15 (latest)
-- **License:** TransRe Shared Foundation (see LICENSE.txt)
-- **Authors:** Syed Bilal
-- **Company:** TransRe
+- **License:** MIT (see LICENSE.txt)
+- **Authors:** BuildingBlocks Contributors
 - **Product:** Shared Foundation Library
-- **Repository:** https://github.com/yourorg/shared-foundation
-- **Tags:** clean-architecture, cqrs, mediatr, pipeline-behaviors, repository-pattern, unit-of-work, raw-sql, query-provider, scripting, script-execution, no-database, transaction-adapter, microservices, shared-library, efcore, identity, jwt, automapper, redis, caching, signalr, okta, cors, api-gateway, validation, bulk-operations
-- **Package Description:** A reusable Clean Architecture foundation library providing common infrastructure and abstractions for microservices. Includes Repository Pattern, Unit of Work (with no-database support), Raw SQL Execution with Query Provider, runtime-agnostic Script Execution Abstractions, EF Core, Identity, JWT, MediatR & CQRS with pipeline behaviors (Transaction, Validation, Logging, Caching), AutoMapper, Redis Caching, SignalR with Presence Tracking, Okta Authentication & Authorization, and Aspose.Cells integration.
+- **Repository:** https://github.com/SyedBilal1/BuildingBlocks
+- **Tags:** clean-architecture, cqrs, mediatr, pipeline-behaviors, repository-pattern, unit-of-work, raw-sql, query-provider, scripting, script-execution, no-database, transaction-adapter, microservices, shared-library, efcore, identity, jwt, automapper, redis, caching, signalr, okta, cors, api-gateway, validation, bulk-operations, spatial, gis, nettopologysuite, geojson, wgs84
+- **Package Description:** A reusable, vendor-neutral Clean Architecture foundation library providing common infrastructure and abstractions for microservices. Includes Repository Pattern, Unit of Work (with no-database support), Raw SQL Execution with Query Provider, runtime-agnostic Script Execution Abstractions, EF Core, Identity, JWT, MediatR & CQRS with pipeline behaviors (Transaction, Validation, Logging, Caching), AutoMapper, Redis Caching, SignalR with Presence Tracking, Okta Authentication & Authorization, Aspose.Cells integration, and NetTopologySuite spatial/GIS support (WGS 84 value objects, geodesic operations, EF Core spatial columns, and GeoJSON).
 
 ---
 
 ## Versioning
 
+### v4.0.0
+
+- **Breaking:** removed the service-specific dependency-graph messaging contracts (`Shared.Foundation.Application.Contracts`). Services that exchange those messages must define the records in their own contracts assembly before upgrading; keep the same type shapes and `[EntityName]` values so the wire format is unchanged.
+- Removed the development-only OpenAPI/trace-context companion package and its solution. `Shared.Foundation` never depended on it.
+- Relicensed under MIT and replaced organisation-specific package metadata with neutral values.
+- Added opt-in spatial/GIS support built on NetTopologySuite, ProjNET, and EF Core spatial providers. See [Spatial / GIS](#spatial--gis).
+- The licensed Aspose XLSX test now runs only when `ASPOSE_TEST_LICENSE_PATH` is set.
+
 ### v3.0.2
 
 - Pinned `MassTransit`, `MassTransit.Azure.ServiceBus.Core`, and `MassTransit.EntityFrameworkCore` to `8.5.12` (the latest Apache-2.0 open-source release) instead of `9.3.0`, which requires a commercial Massient license (`MT_LICENSE` / `MT_LICENSE_PATH`) at host startup when configuring Azure Service Bus.
-- SharedFoundation.ContractGate now depends on Shared.Foundation 3.0.2.
 
 ### v3.0.1
 
-- The Foundation pipeline runs tests before packing without requesting an Aspose license. The licensed XLSX test is skipped when no fixture is available. To run it locally, set `ASPOSE_TEST_LICENSE_PATH` to a valid license or use the existing Pricing checkout fixture.
-- SharedFoundation.ContractGate now depends on Shared.Foundation 3.0.1.
+- The Foundation pipeline runs tests before packing without requesting an Aspose license. The licensed XLSX test is skipped when no fixture is available. To run it locally, set `ASPOSE_TEST_LICENSE_PATH` to a valid license.
 
 ### v3.0.0
 
 - Redis `GetOrCreateAsync` invokes the factory on value-type misses without treating cached `0` or `false` as missing. Pattern removal scans asynchronously and deletes at most 256 keys per request; cancellation does not roll back completed batches.
 - Both packages now require .NET 11. Consumers targeting .NET 10 must remain on 2.x until their runtime and build agents are upgraded.
 - Updated EF Core, SQL Server, messaging and caching dependencies. Retained Aspose.Cells 23.5.0: licensed XLSX export and reopen were verified on .NET 11.
-- Redis batch writes use C# 15 collection expression arguments to reserve space for one task per item. The cache wire format and dependency graph V1 contracts are unchanged.
+- Redis batch writes use C# 15 collection expression arguments to reserve space for one task per item. The cache and messaging wire formats are unchanged.
 - `ToCamelCase` and `ToPascalCase` no longer allocate a temporary substring when changing the first character. Their casing rules are unchanged.
 
 ### v2.0.8
@@ -1484,17 +1575,9 @@ The library supports three isolation strategies for shared Redis infrastructure:
   - Upgraded `Microsoft.Extensions.DependencyInjection.Abstractions` and `Microsoft.Extensions.Options.ConfigurationExtensions` to `10.0.15` for aligned transitive dependency resolution
   - Added explicit `SQLitePCLRaw.lib.e_sqlite3` `2.1.14` pin in `Shared.Foundation.Tests` and pinned `TUnit` to `1.87.0`
 
-### SharedFoundation.ContractGate v2.0.8
-- **Strict nullable OpenAPI schemas (`NullableSchemaOpenApiExtensions.AddSharedFoundationNullableSchemas()`)**
-  - New `SwaggerGenOptions` extension in the companion `SharedFoundation.ContractGate` (`2.0.8`) library; `Shared.Foundation` remains free of `Swashbuckle.AspNetCore` and `Microsoft.OpenApi` production dependencies
-  - Every non-nullable property, of a reference or a value type, is listed in its schema's `required` and is not nullable; nullable ones (`string?`, `int?`, `Child?`) stay optional and nullable
-  - A nullable property whose schema is a `$ref` is written as `allOf: [$ref]` with `nullable: true`, because OpenAPI 3.0 ignores `nullable` beside a bare `$ref`
-  - Has no environment guard, so `dotnet swagger tofile` under `ASPNETCORE_ENVIRONMENT=Production` exports the strict document
-
 ### v2.0.7
-- **Version alignment (`2.0.7`) and isolated `SharedFoundation.ContractGate` development extension**
+- **Version alignment (`2.0.7`)**
   - Incremented `Shared.Foundation` package version to `2.0.7` while keeping the production package free of `Swashbuckle.AspNetCore.SwaggerGen` and `Microsoft.OpenApi` dependencies
-  - Isolated PR 63554 capabilities (`TraceContextMiddleware`, `UseSharedFoundationTraceContext()`, and `OktaBearerOpenApiExtensions.AddSharedFoundationOktaSecurity()`) into the companion `SharedFoundation.ContractGate` (`2.0.7`) extension library with fail-closed `Development` / `dev` environment guards
 
 ### v2.0.6
 - **Runtime Aspose.Cells license resolution**
@@ -1503,9 +1586,8 @@ The library supports three isolation strategies for shared Redis infrastructure:
   - Removes the placeholder `contentFiles` copy that could overwrite service license files
 
 ### v2.0.5
-- **Dependency Graph contract expansion for PricingAnalysis orchestration**
-  - Added `PricingAnalysisDependencyNodeChangedV1` in `Application/Contracts/DependencyGraph/`
-  - Extended source-service event coverage to include TAPS.PricingAnalysis for dependency graph stale-state orchestration
+- **Messaging contract expansion**
+  - Added an additional source-service change event to the cross-service messaging contracts (removed in 4.0.0)
 
 ### v2.0.4
 - **Exception-handling centralization and cleanup reliability hardening**
@@ -1554,18 +1636,13 @@ The library supports three isolation strategies for shared Redis infrastructure:
   - Removed a duplicate AutoMapper entry from the Technology Stack
 
 ### v1.8.0
-- **Azure Service Bus transport, Dependency Graph contracts, targeted command delivery**
+- **Azure Service Bus transport, versioned messaging contracts, targeted command delivery**
   - Azure Service Bus is now the canonical transport for all deployed and emulator environments; InMemory is reserved for isolated tests only
   - Added connection-string hosting path for the local Azure Service Bus Emulator
   - Added managed-identity hosting path via `FullyQualifiedNamespace` for cloud Azure deployments
   - Added direct `Azure.Messaging.ServiceBus 7.18.2` package reference to ensure emulator support (`UseDevelopmentEmulator=true`) regardless of transitive dependency resolution
   - `MessageBusOptions.ResolveQueueName()` applies `EndpointPrefix` exactly once (idempotent)
-  - Added versioned Dependency Graph contracts in `Application/Contracts/DependencyGraph/`:
-    `DependencyNodeChangedV1`, `PricingDependencyNodeChangedV1`, `AssumptionsDependencyNodeChangedV1`,
-    `RecalculateDependencyNodeV1`, `DependencyNodePreparedForReviewV1`, `DependencyNodeRecalculatedV1`,
-    `DependencyNodeRecalculationFailedV1`, `DependencyCalculationContextV1`,
-    `DependencyCalculationInputRequestV1`, `DependencyCalculationInputResponseV1`,
-    `DependencyCalculationResultWriteRequestV1`, `DependencyCalculationPersistenceAckV1`
+  - Added versioned cross-service messaging contracts (removed in 4.0.0)
   - Added `MassTransit.EntityFrameworkCore 8.3.0` for EF Core outbox support
   - Added `Azure.Identity 1.14.2` for managed-identity credential resolution
 
