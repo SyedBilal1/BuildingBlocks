@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>15.0</LangVersion>
+    <AssemblyName>SharedFoundation.ContractGate</AssemblyName>
+    <RootNamespace>SharedFoundation.ContractGate</RootNamespace>
+
+    <!-- NuGet Package Configuration -->
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <PackageId>SharedFoundation.ContractGate</PackageId>
+    <Version>3.0.2</Version>
+    <PackageVersion>3.0.2</PackageVersion>
+    <Authors>Syed Bilal</Authors>
+    <Company>TransRe</Company>
+    <Product>SharedFoundation ContractGate Extension</Product>
+    <Description>Development-only ContractGate extension library for Shared.Foundation providing HTTP W3C trace context correlation (TraceContextMiddleware / UseSharedFoundationTraceContext) and OpenAPI Okta Bearer security declarations (AddSharedFoundationOktaSecurity) extracted from PR 63554, with fail-closed Development environment isolation, plus the unguarded strict nullable schema setup (AddSharedFoundationNullableSchemas) that makes OpenAPI schemas follow C# nullability for reference and value types.</Description>
+    <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <PackageProjectUrl>https://dev.azure.com/TransRe/TAPS/_git/TAPS.BuildingBlocks</PackageProjectUrl>
+    <RepositoryUrl>https://dev.azure.com/TransRe/TAPS/_git/TAPS.BuildingBlocks</RepositoryUrl>
+    <PackageTags>taps;shared-foundation;contract-gate;development-only;openapi;okta;tracing;w3c-traceparent</PackageTags>
+    <PackageReleaseNotes>v3.0.2: Updates the Shared.Foundation dependency to 3.0.2. No ContractGate API or behavior changes.</PackageReleaseNotes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Reference existing production Shared.Foundation without duplicating any core implementations -->
+    <ProjectReference Include="..\Shared.Foundation\Shared.Foundation.csproj" />
+
+    <!-- OpenAPI security declarations (AddSharedFoundationOktaSecurity); brings Microsoft.OpenApi 2.x -->
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" Version="11.0.1" />
+
+    <!-- Swashbuckle.AspNetCore.SwaggerGen 10.1.7 resolves Microsoft.OpenApi 2.4.1 (GHSA-v5pm-xwqc-g5wc, fixed in 2.7.5);
+         2.9.0 matches the services' own pin, so none of them sees a package downgrade -->
+    <PackageReference Include="Microsoft.OpenApi" Version="3.11.1" />
+
+    <!-- Pack Shared.Foundation's license file without duplicating it on disk -->
+    <None Include="..\Shared.Foundation\LICENSE.txt" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+
+</Project>

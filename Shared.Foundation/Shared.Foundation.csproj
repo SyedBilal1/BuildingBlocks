@@ -1,0 +1,89 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>15.0</LangVersion>
+    
+    <!-- NuGet Package Configuration -->
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <PackageId>Shared.Foundation</PackageId>
+    <Version>3.0.2</Version>
+    <PackageVersion>3.0.2</PackageVersion>
+    <AssemblyVersion>3.0.2</AssemblyVersion>
+    <FileVersion>3.0.2</FileVersion>
+    <Authors>Syed Bilal</Authors>
+    <Company>TransRe</Company>
+    <Product>Shared Foundation Library</Product>
+    <Description>A reusable Clean Architecture foundation library providing common infrastructure and abstractions for microservices. Includes Repository Pattern, Unit of Work (with no-database support), Raw SQL Execution with Query Provider, runtime-agnostic Script Execution Abstractions, EF Core, Identity, JWT, MediatR &amp; CQRS with pipeline behaviors (Transaction, Validation, Logging, Caching), AutoMapper, Redis Caching, SignalR with Presence Tracking, Okta Authentication &amp; Authorization, and Aspose.Cells integration.</Description>
+    <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
+      <!-- Optional: require license acceptance in NuGet UI -->
+    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
+    <PackageProjectUrl>https://github.com/yourorg/shared-foundation</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/yourorg/shared-foundation</RepositoryUrl>
+    <PackageTags>clean-architecture;cqrs;mediatr;pipeline-behaviors;repository-pattern;unit-of-work;raw-sql;query-provider;scripting;script-execution;no-database;transaction-adapter;microservices;shared-library;efcore;identity;jwt;automapper;redis;caching;signalr;okta;cors;api-gateway;validation;bulk-operations</PackageTags>
+    <PackageReleaseNotes>v3.0.2: Pin MassTransit, MassTransit.Azure.ServiceBus.Core, and MassTransit.EntityFrameworkCore to 8.5.12 (Apache-2.0 open source) so Azure Service Bus hosts start without requiring a commercial Massient v9 license.</PackageReleaseNotes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Entity Framework Core -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.0" />
+    
+    <!-- SQL Client (for Raw SQL Execution) -->
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+    
+    <!-- ASP.NET Core Identity -->
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.0" />
+    
+    <!-- JWT Authentication -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
+    
+    <!-- AutoMapper -->
+    <PackageReference Include="AutoMapper" Version="17.0.0" />
+    
+    <!-- MediatR -->
+    <PackageReference Include="MediatR" Version="15.0.0" />
+    <!-- FluentValidation (for MediatR ValidationBehavior) -->
+    <PackageReference Include="FluentValidation" Version="12.2.0" />
+
+    <!-- MassTransit (Apache-2.0 open-source 8.5.x release; 9.x requires a commercial Massient license) -->
+    <PackageReference Include="MassTransit.Azure.ServiceBus.Core" Version="8.5.12" />
+    <PackageReference Include="MassTransit.EntityFrameworkCore" Version="8.5.12" />
+    <PackageReference Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
+    <PackageReference Include="MassTransit" Version="8.5.12" />
+    
+    <!-- Aspose.Cells -->
+    <PackageReference Include="Aspose.Cells" Version="23.5.0" />
+
+    <!-- Security overrides for vulnerable transitive dependencies -->
+    <PackageReference Include="SkiaSharp" Version="4.157.0" />
+    
+    <!-- Redis Caching -->
+    <PackageReference Include="StackExchange.Redis" Version="3.4.35" />
+    
+    <!-- SignalR -->
+    <PackageReference Include="Microsoft.Azure.SignalR" Version="1.34.0" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Common" Version="11.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Protocols.Json" Version="11.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="11.0.0" />
+    <PackageReference Include="MessagePack" Version="3.1.12" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
+    
+    <!-- Dependency Injection -->
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.0" />
+
+    <!-- Ensure the file is packed -->
+    <None Include="LICENSE.txt" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Embed Aspose license as resource for runtime access -->
+    <EmbeddedResource Include="Aspose.Total.NET.lic" />
+  </ItemGroup>
+
+</Project>
