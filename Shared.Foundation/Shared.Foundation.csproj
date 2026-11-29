@@ -6,13 +6,9 @@
     <Nullable>enable</Nullable>
     <LangVersion>15.0</LangVersion>
     
-    <!-- NuGet Package Configuration -->
+    <!-- NuGet Package Configuration (Version inherited from root Directory.Build.props) -->
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
-    <PackageId>Shared.Foundation</PackageId>
-    <Version>4.0.0</Version>
-    <PackageVersion>4.0.0</PackageVersion>
-    <AssemblyVersion>4.0.0</AssemblyVersion>
-    <FileVersion>4.0.0</FileVersion>
+    <PackageId>SharedFoundation</PackageId>
     <Authors>BuildingBlocks Contributors</Authors>
     <Company>BuildingBlocks Contributors</Company>
     <Product>Shared Foundation Library</Product>
@@ -21,8 +17,16 @@
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <PackageProjectUrl>https://github.com/SyedBilal1/BuildingBlocks</PackageProjectUrl>
     <RepositoryUrl>https://github.com/SyedBilal1/BuildingBlocks</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
     <PackageTags>clean-architecture;cqrs;mediatr;pipeline-behaviors;repository-pattern;unit-of-work;raw-sql;query-provider;scripting;script-execution;no-database;transaction-adapter;microservices;shared-library;efcore;identity;jwt;automapper;redis;caching;signalr;okta;cors;api-gateway;validation;bulk-operations;spatial;gis;nettopologysuite;geojson;wgs84</PackageTags>
-    <PackageReleaseNotes>v4.0.0: Breaking release. Removes the service-specific dependency-graph messaging contracts, relicenses the package under MIT, and adds opt-in NetTopologySuite spatial support (AddBuildingBlocksSpatial).</PackageReleaseNotes>
+    <PackageReleaseNotes>See https://github.com/SyedBilal1/BuildingBlocks/releases/tag/v$([MSBuild]::ValueOrDefault('$(PackageVersion)', '$(Version)')) for release notes.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>

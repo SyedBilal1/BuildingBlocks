@@ -1,9 +1,22 @@
-# Shared.Foundation - Project Overview
+# SharedFoundation - Project Overview
 
-![Target framework](https://img.shields.io/badge/.NET-11.0-512BD4) ![Package version](https://img.shields.io/badge/Shared.Foundation-4.0.0-226B45)
+![Target framework](https://img.shields.io/badge/.NET-11.0-512BD4) ![Package version](https://img.shields.io/badge/SharedFoundation-4.0.0-226B45)
 
-For a `net11.0` service, install with `dotnet add package Shared.Foundation --version 4.0.0`.
-See the [2.x upgrade checklist](Shared.Foundation/USAGE_GUIDE.md#upgrading-from-2x-to-300) before updating an existing service.
+For a `net11.0` service, install **`SharedFoundation`** from GitHub Packages (`https://nuget.pkg.github.com/SyedBilal1/index.json`):
+
+1. Copy [templates/consumer.nuget.config](templates/consumer.nuget.config) into your consuming solution root as `nuget.config`.
+2. Set `GITHUB_USERNAME` and `GITHUB_PACKAGES_TOKEN` (`read:packages` classic PAT) — see **[docs/CONSUMING_PACKAGE.md](docs/CONSUMING_PACKAGE.md)** for local & GitHub Actions CI setup.
+3. Add the package via CLI or `.csproj`:
+
+```bash
+dotnet add package SharedFoundation --version 4.0.0
+```
+
+```xml
+<PackageReference Include="SharedFoundation" Version="4.0.0" />
+```
+
+See the [User Guide](docs/UserGuide.md) and [Upgrading Existing Services](docs/UserGuide.md#4-upgrading-existing-services) before updating an existing service.
 
 ## Purpose
 
@@ -1528,20 +1541,23 @@ The library supports three isolation strategies for shared Redis infrastructure:
 
 ## Package Information
 
-- **Package ID:** Shared.Foundation
-- **Version:** 4.0.0
+- **Package ID:** SharedFoundation
+- **Current Version:** 4.0.0
+- **Assembly / Root Namespace:** Shared.Foundation
 - **Target Framework:** net11.0
 - **Language:** C# 15 (latest)
 - **License:** MIT (see LICENSE.txt)
 - **Authors:** BuildingBlocks Contributors
 - **Product:** Shared Foundation Library
 - **Repository:** https://github.com/SyedBilal1/BuildingBlocks
+- **GitHub Packages Feed:** https://nuget.pkg.github.com/SyedBilal1/index.json
+- **Consumer Guide:** [docs/CONSUMING_PACKAGE.md](docs/CONSUMING_PACKAGE.md) ([templates/consumer.nuget.config](templates/consumer.nuget.config))
 - **Tags:** clean-architecture, cqrs, mediatr, pipeline-behaviors, repository-pattern, unit-of-work, raw-sql, query-provider, scripting, script-execution, no-database, transaction-adapter, microservices, shared-library, efcore, identity, jwt, automapper, redis, caching, signalr, okta, cors, api-gateway, validation, bulk-operations, spatial, gis, nettopologysuite, geojson, wgs84
 - **Package Description:** A reusable, vendor-neutral Clean Architecture foundation library providing common infrastructure and abstractions for microservices. Includes Repository Pattern, Unit of Work (with no-database support), Raw SQL Execution with Query Provider, runtime-agnostic Script Execution Abstractions, EF Core, Identity, JWT, MediatR & CQRS with pipeline behaviors (Transaction, Validation, Logging, Caching), AutoMapper, Redis Caching, SignalR with Presence Tracking, Okta Authentication & Authorization, Aspose.Cells integration, and NetTopologySuite spatial/GIS support (WGS 84 value objects, geodesic operations, EF Core spatial columns, and GeoJSON).
 
 ---
 
-## Versioning
+## Version History
 
 ### v4.0.0
 
@@ -1947,10 +1963,11 @@ Works seamlessly with:
 ## Support & Documentation
 
 ### Available Documentation
-- **USAGE_GUIDE.md** - Complete usage instructions with examples
-- **Project Overview** - This document
-- Inline XML documentation in all public APIs
-- Example projects (coming soon)
+- **[docs/CONSUMING_PACKAGE.md](docs/CONSUMING_PACKAGE.md)** - NuGet feed setup (`templates/consumer.nuget.config`), local PAT authentication, and GitHub Actions CI setup
+- **[docs/UserGuide.md](docs/UserGuide.md)** - Quick-start installation, host registration (`AddSharedFoundation`), architectural rules, and upgrade guide
+- **[docs/ProjectOverview.md](docs/ProjectOverview.md)** - Solution overview, layer architecture, and automated CI/CD release pipeline summary
+- **README.md** - Comprehensive architectural reference (this document)
+- Inline XML documentation (`Shared.Foundation.xml`) and Source Link symbols in `SharedFoundation` NuGet packages
 
 ### Getting Help
 1. Check the usage guide
