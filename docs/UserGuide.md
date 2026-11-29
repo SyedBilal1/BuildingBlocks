@@ -1,9 +1,9 @@
 # SharedFoundation - User Guide
 
-![Target framework](https://img.shields.io/badge/.NET-11.0-512BD4) ![Package version](https://img.shields.io/badge/SharedFoundation-4.0.0-226B45)
+![Target framework](https://img.shields.io/badge/.NET-11.0-512BD4) ![Package version](https://img.shields.io/badge/SharedFoundation-4.0.1-226B45)
 
 - **Package ID:** `SharedFoundation`
-- **Current Version:** 4.0.0
+- **Current Version:** 4.0.1
 - **Target Framework:** `net11.0` (`LangVersion` `15.0`, `Nullable` `enable`)
 - **Assembly & Root Namespace:** `Shared.Foundation`
 - **GitHub Packages Feed:** `https://nuget.pkg.github.com/SyedBilal1/index.json`
@@ -17,14 +17,14 @@
 3. Add `SharedFoundation` to your `.NET 11` project:
 
 ```bash
-dotnet add package SharedFoundation --version 4.0.0
+dotnet add package SharedFoundation --version 4.0.1
 ```
 
 Or add the `PackageReference` directly to your `.csproj`:
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="SharedFoundation" Version="4.0.0" />
+  <PackageReference Include="SharedFoundation" Version="4.0.1" />
 </ItemGroup>
 ```
 
@@ -101,7 +101,7 @@ builder.Services.AddSharedFoundationExceptionHandling(builder.Configuration);
 
 ## 4. Upgrading Existing Services
 
-- **From `Shared.Foundation` (`<= 4.0.0`) to `SharedFoundation`:** Replace `<PackageReference Include="Shared.Foundation" ... />` with `<PackageReference Include="SharedFoundation" Version="4.0.0" />` and ensure your root `nuget.config` maps `SharedFoundation*` to `github` (see [CONSUMING_PACKAGE.md](CONSUMING_PACKAGE.md)). C# `using Shared.Foundation.*;` imports remain unchanged.
+- **From `Shared.Foundation` (`<= 4.0.0`) to `SharedFoundation`:** Replace `<PackageReference Include="Shared.Foundation" ... />` with `<PackageReference Include="SharedFoundation" Version="4.0.1" />` and ensure your root `nuget.config` maps `SharedFoundation*` to `github` (see [CONSUMING_PACKAGE.md](CONSUMING_PACKAGE.md)). C# `using Shared.Foundation.*;` imports remain unchanged.
 - **From `2.x` (`net10.0`) to `3.x`/`4.x` (`net11.0`):** Upgrade target framework to `net11.0` (`LangVersion` `15.0`), keep MassTransit on Apache-2.0 `8.5.12`, and define any service-specific messaging contracts in your service's own contracts assembly (removed from Foundation in `v4.0.0`).
 
 ---
@@ -116,6 +116,10 @@ builder.Services.AddSharedFoundationExceptionHandling(builder.Configuration);
 ---
 
 ## Version History
+
+### v4.0.1 - 2026-11-29
+
+- Merge pull request #2 from SyedBilal1/fix/linux-spatialite-ci
 
 ### v4.0.0
 

@@ -1,11 +1,11 @@
 # SharedFoundation - Project Overview
 
-![Target framework](https://img.shields.io/badge/.NET-11.0-512BD4) ![Package version](https://img.shields.io/badge/SharedFoundation-4.0.0-226B45)
+![Target framework](https://img.shields.io/badge/.NET-11.0-512BD4) ![Package version](https://img.shields.io/badge/SharedFoundation-4.0.1-226B45)
 
 | Property | Value |
 |----------|-------|
 | **Package ID** | `SharedFoundation` |
-| **Current Version** | 4.0.0 |
+| **Current Version** | 4.0.1 |
 | **Target Framework** | `net11.0` (C# `15.0`) |
 | **Solution** | `BuildingBlocks.sln` |
 | **Library Project** | `Shared.Foundation/Shared.Foundation.csproj` |
@@ -37,11 +37,11 @@
 Copy [../templates/consumer.nuget.config](../templates/consumer.nuget.config) as `nuget.config` in your downstream solution root, configure `GITHUB_USERNAME` and `GITHUB_PACKAGES_TOKEN`, and install:
 
 ```bash
-dotnet add package SharedFoundation --version 4.0.0
+dotnet add package SharedFoundation --version 4.0.1
 ```
 
 ```xml
-<PackageReference Include="SharedFoundation" Version="4.0.0" />
+<PackageReference Include="SharedFoundation" Version="4.0.1" />
 ```
 
 Full local and CI authentication instructions are documented in **[CONSUMING_PACKAGE.md](CONSUMING_PACKAGE.md)** and usage patterns in **[UserGuide.md](UserGuide.md)**.
@@ -59,6 +59,10 @@ Full local and CI authentication instructions are documented in **[CONSUMING_PAC
 ---
 
 ## Version History
+
+### v4.0.1 - 2026-11-29
+
+- Merge pull request #2 from SyedBilal1/fix/linux-spatialite-ci
 
 ### v4.0.0
 

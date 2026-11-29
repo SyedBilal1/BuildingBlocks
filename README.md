@@ -1,6 +1,6 @@
 # SharedFoundation - Project Overview
 
-![Target framework](https://img.shields.io/badge/.NET-11.0-512BD4) ![Package version](https://img.shields.io/badge/SharedFoundation-4.0.0-226B45)
+![Target framework](https://img.shields.io/badge/.NET-11.0-512BD4) ![Package version](https://img.shields.io/badge/SharedFoundation-4.0.1-226B45)
 
 For a `net11.0` service, install **`SharedFoundation`** from GitHub Packages (`https://nuget.pkg.github.com/SyedBilal1/index.json`):
 
@@ -9,11 +9,11 @@ For a `net11.0` service, install **`SharedFoundation`** from GitHub Packages (`h
 3. Add the package via CLI or `.csproj`:
 
 ```bash
-dotnet add package SharedFoundation --version 4.0.0
+dotnet add package SharedFoundation --version 4.0.1
 ```
 
 ```xml
-<PackageReference Include="SharedFoundation" Version="4.0.0" />
+<PackageReference Include="SharedFoundation" Version="4.0.1" />
 ```
 
 See the [User Guide](docs/UserGuide.md) and [Upgrading Existing Services](docs/UserGuide.md#4-upgrading-existing-services) before updating an existing service.
@@ -1542,7 +1542,7 @@ The library supports three isolation strategies for shared Redis infrastructure:
 ## Package Information
 
 - **Package ID:** SharedFoundation
-- **Current Version:** 4.0.0
+- **Current Version:** 4.0.1
 - **Assembly / Root Namespace:** Shared.Foundation
 - **Target Framework:** net11.0
 - **Language:** C# 15 (latest)
@@ -1558,6 +1558,10 @@ The library supports three isolation strategies for shared Redis infrastructure:
 ---
 
 ## Version History
+
+### v4.0.1 - 2026-11-29
+
+- Merge pull request #2 from SyedBilal1/fix/linux-spatialite-ci
 
 ### v4.0.0
 
