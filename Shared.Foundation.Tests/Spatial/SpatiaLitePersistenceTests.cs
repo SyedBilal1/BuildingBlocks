@@ -114,6 +114,11 @@ public sealed class SpatiaLitePersistenceTests
 
         public static async Task<SpatiaLiteScope> CreateAsync()
         {
+            if (!IsRunningInCi() && LinuxSpatialiteSqliteResolver.UnavailableReason is { } reason)
+            {
+                Skip.Test(reason);
+            }
+
             var connection = new SqliteConnection("Data Source=:memory:");
             await connection.OpenAsync();
             var options = new DbContextOptionsBuilder<SpatialPlaceDbContext>()
@@ -123,6 +128,10 @@ public sealed class SpatiaLitePersistenceTests
             await context.Database.EnsureCreatedAsync();
             return new SpatiaLiteScope(connection, context);
         }
+
+        private static bool IsRunningInCi() =>
+            string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.OrdinalIgnoreCase);
 
         public static async Task<SpatiaLiteScope> CreateSeededAsync()
         {

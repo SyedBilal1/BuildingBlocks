@@ -196,6 +196,12 @@ jobs:
       - name: Build solution (Release)
         run: dotnet build BuildingBlocks.sln --configuration Release --no-restore
 
+      - name: Install SpatiaLite native extension (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsqlite3-mod-spatialite libsqlite3-0
+
       - name: Run test suite (Release)
         shell: pwsh
         run: |
