@@ -67,6 +67,7 @@ global using Shared.Foundation.Application.Interfaces.Repositories;
 global using Shared.Foundation.Application.Interfaces.Scripting;
 global using Shared.Foundation.Application.Interfaces.Security;
 global using Shared.Foundation.Application.Interfaces.SignalR;
+global using Shared.Foundation.Application.Interfaces.Spatial;
 global using Shared.Foundation.Application.Interfaces.UnitOfWork;
 
 // Shared.Foundation - Common
@@ -85,6 +86,7 @@ global using ValidationException = Shared.Foundation.Common.Exceptions.Validatio
 // Shared.Foundation - Domain
 global using Shared.Foundation.Domain.Entities;
 global using Shared.Foundation.Domain.Interfaces;
+global using Shared.Foundation.Domain.ValueObjects.Spatial;
 
 // Shared.Foundation - Infrastructure
 global using Shared.Foundation.Infrastructure.Caching.KeyBuilders;
@@ -101,3 +103,4 @@ global using Shared.Foundation.Infrastructure.Scripting;
 global using Shared.Foundation.Infrastructure.Security.Options;
 global using Shared.Foundation.Infrastructure.Security.Services;
 global using Shared.Foundation.Infrastructure.SignalR;
+global using Shared.Foundation.Infrastructure.Spatial;

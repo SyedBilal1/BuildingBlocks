@@ -19,6 +19,7 @@ public static class SqlServerPersistenceExtensions
         var enableRetryOnFailure = configuration.GetValue<bool?>("Database:EnableRetryOnFailure") ?? true;
         var maxRetryCount = configuration.GetValue<int?>("Database:MaxRetryCount") ?? DefaultMaxRetryCount;
         var maxRetryDelaySeconds = configuration.GetValue<int?>("Database:MaxRetryDelaySeconds") ?? DefaultMaxRetryDelaySeconds;
+        var useNetTopologySuite = configuration.GetValue<bool?>("Database:UseNetTopologySuite") ?? false;
 
         options.UseSqlServer(connectionString, sqlOptions =>
         {
@@ -30,6 +31,11 @@ public static class SqlServerPersistenceExtensions
                     maxRetryCount,
                     TimeSpan.FromSeconds(maxRetryDelaySeconds),
                     errorNumbersToAdd: null);
+            }
+
+            if (useNetTopologySuite)
+            {
+                sqlOptions.UseNetTopologySuite();
             }
 
             configureSqlServer?.Invoke(sqlOptions);

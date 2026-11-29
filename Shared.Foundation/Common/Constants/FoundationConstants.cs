@@ -35,4 +35,18 @@ public static class FoundationConstants
         public const string ContentType = "Content-Type";
         public const string Accept = "Accept";
     }
+
+    /// <summary>
+    /// Spatial reference and geodesy constants.
+    /// </summary>
+    public static class Spatial
+    {
+        public const int Wgs84Srid = 4326;
+        public const int WebMercatorSrid = 3857;
+        public const double EarthMeanRadiusMeters = 6_371_008.8;
+        public const double MinLatitude = -90;
+        public const double MaxLatitude = 90;
+        public const double MinLongitude = -180;
+        public const double MaxLongitude = 180;
+    }
 }

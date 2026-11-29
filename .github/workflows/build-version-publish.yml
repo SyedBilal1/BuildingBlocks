@@ -1,0 +1,334 @@
+name: Build, Version & Publish SharedFoundation
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*.*.*'
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      bump_type:
+        description: 'SemVer increment when version_override is not specified'
+        required: true
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+      version_override:
+        description: 'Optional explicit target SemVer (e.g., 4.1.0 or v4.1.0)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sharedfoundation-release-${{ github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-version-publish:
+    name: Build, Sync Docs & Publish NuGet
+    runs-on: ubuntu-latest
+    if: >-
+      github.actor != 'github-actions[bot]' &&
+      (
+        github.event_name != 'push' ||
+        startsWith(github.ref, 'refs/tags/v') ||
+        (
+          github.event.head_commit.author.name != 'github-actions[bot]' &&
+          !startsWith(github.event.head_commit.message, 'chore(release):')
+        )
+      )
+    permissions:
+      contents: write
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+          global-json-file: global.json
+          source-url: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+        env:
+          NUGET_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Determine target SemVer (NEW_VERSION)
+        id: semver
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF_FULL: ${{ github.ref }}
+          GITHUB_REF_SHORT: ${{ github.ref_name }}
+          INPUT_BUMP_TYPE: ${{ inputs.bump_type }}
+          INPUT_VERSION_OVERRIDE: ${{ inputs.version_override }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_NAME: ${{ github.event.release.name }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+
+          # Ensure tags/commits from any prior queued release run are visible
+          git fetch origin --tags --force --prune
+
+          $semverRegex = '^(?<major>0|[1-9]\d*)\.(?<minor>0|[1-9]\d*)\.(?<patch>0|[1-9]\d*)(?<pre>-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?<build>\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$'
+          $isTagTrigger = $env:GITHUB_REF_FULL.StartsWith('refs/tags/v')
+          $isReleaseTrigger = ($env:EVENT_NAME -eq 'release')
+          $isBranchRelease = (-not $isTagTrigger) -and (-not $isReleaseTrigger)
+
+          $explicitCandidate = ''
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_VERSION_OVERRIDE)) {
+            $explicitCandidate = $env:INPUT_VERSION_OVERRIDE.Trim()
+          }
+          elseif ($isReleaseTrigger -and -not [string]::IsNullOrWhiteSpace($env:RELEASE_TAG)) {
+            $explicitCandidate = $env:RELEASE_TAG.Trim()
+          }
+          elseif ($isTagTrigger) {
+            $explicitCandidate = $env:GITHUB_REF_FULL.Substring('refs/tags/'.Length).Trim()
+          }
+
+          if (-not [string]::IsNullOrWhiteSpace($explicitCandidate)) {
+            if ($explicitCandidate.StartsWith('v') -or $explicitCandidate.StartsWith('V')) {
+              $explicitCandidate = $explicitCandidate.Substring(1)
+            }
+            if ($explicitCandidate -notmatch $semverRegex) {
+              throw "Explicit target version '$explicitCandidate' is not valid SemVer."
+            }
+            $newVersion = $explicitCandidate
+          }
+          else {
+            # If an earlier queued run pushed a version bump to this branch, fast-forward/rebase before reading baseline
+            if ($isBranchRelease -and -not [string]::IsNullOrWhiteSpace($env:GITHUB_REF_SHORT)) {
+              git pull --rebase origin $env:GITHUB_REF_SHORT
+            }
+
+            [xml]$propsXml = Get-Content -LiteralPath 'Directory.Build.props' -Raw
+            $propsVersionText = ($propsXml.Project.PropertyGroup.Version | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1).Trim()
+            if ($propsVersionText -notmatch $semverRegex) {
+              throw "Directory.Build.props <Version> '$propsVersionText' is not valid SemVer."
+            }
+
+            $baseMajor = [int]$Matches['major']
+            $baseMinor = [int]$Matches['minor']
+            $basePatch = [int]$Matches['patch']
+            $highestStable = [System.Version]::new($baseMajor, $baseMinor, $basePatch)
+
+            # Guard against version regression if tag-only releases advanced past Directory.Build.props
+            $tagLines = @(git tag --list 'v*.*.*')
+            foreach ($tag in $tagLines) {
+              $candidate = $tag.TrimStart('v', 'V')
+              if ($candidate -match '^(?<maj>0|[1-9]\d*)\.(?<min>0|[1-9]\d*)\.(?<pat>0|[1-9]\d*)$') {
+                $parsedTagVer = [System.Version]::new([int]$Matches['maj'], [int]$Matches['min'], [int]$Matches['pat'])
+                if ($parsedTagVer -gt $highestStable) {
+                  $highestStable = $parsedTagVer
+                }
+              }
+            }
+
+            $bumpType = if ([string]::IsNullOrWhiteSpace($env:INPUT_BUMP_TYPE)) { 'patch' } else { $env:INPUT_BUMP_TYPE.Trim().ToLowerInvariant() }
+            switch ($bumpType) {
+              'major' { $newVersion = "$($highestStable.Major + 1).0.0" }
+              'minor' { $newVersion = "$($highestStable.Major).$($highestStable.Minor + 1).0" }
+              'patch' { $newVersion = "$($highestStable.Major).$($highestStable.Minor).$($highestStable.Build + 1)" }
+              default { throw "Unsupported bump_type '$bumpType'. Expected patch, minor, or major." }
+            }
+          }
+
+          # Derive single-line changelog summary safely
+          $rawSummary = ''
+          if ($isReleaseTrigger) {
+            $rawSummary = if (-not [string]::IsNullOrWhiteSpace($env:RELEASE_BODY)) { $env:RELEASE_BODY } else { $env:RELEASE_NAME }
+          }
+          elseif (-not [string]::IsNullOrWhiteSpace($env:HEAD_COMMIT_MESSAGE)) {
+            $rawSummary = $env:HEAD_COMMIT_MESSAGE
+          }
+          else {
+            $rawSummary = (git log -1 --pretty=%s)
+          }
+
+          $firstLine = (($rawSummary -split '\r?\n') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1)
+          if ([string]::IsNullOrWhiteSpace($firstLine)) {
+            $firstLine = "Release SharedFoundation v$newVersion."
+          }
+          $firstLine = ($firstLine -replace '\s*\[skip ci\]\s*', ' ').Trim()
+
+          $delimiter = "EOF_$([guid]::NewGuid().ToString('N'))"
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "new_version=$newVersion"
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "NEW_VERSION=$newVersion"
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "IS_BRANCH_RELEASE=$($isBranchRelease.ToString().ToLowerInvariant())"
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "RELEASE_SUMMARY<<$delimiter`n$firstLine`n$delimiter"
+
+          Write-Host "Resolved NEW_VERSION=$newVersion (IS_BRANCH_RELEASE=$isBranchRelease)"
+          Write-Host "Summary: $firstLine"
+
+      - name: Sync version across solution and documentation
+        shell: pwsh
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          ./.github/scripts/Sync-Version.ps1 `
+            -Version $env:NEW_VERSION `
+            -Summary $env:RELEASE_SUMMARY `
+            -Owner $env:REPO_OWNER `
+            -Repository $env:REPO_NAME
+
+      - name: Restore dependencies
+        run: dotnet restore BuildingBlocks.sln
+
+      - name: Build solution (Release)
+        run: dotnet build BuildingBlocks.sln --configuration Release --no-restore
+
+      - name: Run test suite (Release)
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+
+          $slnContent = Get-Content -LiteralPath 'BuildingBlocks.sln' -Raw
+          $csprojMatches = [regex]::Matches($slnContent, '"([^"]+\.csproj)"')
+          $hasTests = $false
+          foreach ($match in $csprojMatches) {
+            $projRel = $match.Groups[1].Value -replace '\\', '/'
+            if (Test-Path -LiteralPath $projRel) {
+              $projXml = Get-Content -LiteralPath $projRel -Raw
+              if ($projRel -match '\.Tests?\.csproj$' -or $projXml -match '<PackageReference\s+Include="(TUnit|Microsoft\.NET\.Test\.Sdk|xunit|NUnit|MSTest)') {
+                $hasTests = $true
+                break
+              }
+            }
+          }
+
+          if ($hasTests) {
+            dotnet test --solution BuildingBlocks.sln --configuration Release --no-build
+          }
+          else {
+            Write-Host "No test projects detected in BuildingBlocks.sln; skipping dotnet test."
+          }
+
+      - name: Pack SharedFoundation NuGet and symbol packages
+        shell: pwsh
+        run: >-
+          dotnet pack Shared.Foundation/Shared.Foundation.csproj
+          --configuration Release
+          --no-build
+          --output ./artifacts
+          "-p:PackageVersion=$env:NEW_VERSION"
+
+      - name: Upload NuGet and symbol artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SharedFoundation-${{ steps.semver.outputs.new_version }}
+          path: |
+            ./artifacts/*.nupkg
+            ./artifacts/*.snupkg
+          if-no-files-found: error
+
+      - name: Publish SharedFoundation to GitHub Packages
+        run: >-
+          dotnet nuget push "./artifacts/*.nupkg"
+          --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
+          --api-key "${{ secrets.GITHUB_TOKEN }}"
+          --skip-duplicate
+          --no-symbols
+
+      - name: Commit synced files, tag, and publish GitHub Release assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_BRANCH: ${{ github.ref_name }}
+          REPO_FULL: ${{ github.repository }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+
+          $tagName = "v$env:NEW_VERSION"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if ($env:IS_BRANCH_RELEASE -eq 'true') {
+            git add Directory.Build.props BuildingBlocks.sln README.md docs/UserGuide.md docs/ProjectOverview.md
+            git diff --cached --quiet
+            if ($LASTEXITCODE -ne 0) {
+              git commit -m "chore(release): bump SharedFoundation to $tagName [skip ci]"
+
+              $pushed = $false
+              for ($attempt = 1; $attempt -le 3; $attempt++) {
+                git push origin "HEAD:refs/heads/$env:TARGET_BRANCH"
+                if ($LASTEXITCODE -eq 0) {
+                  $pushed = $true
+                  break
+                }
+                Write-Warning "Push attempt $attempt failed; rebasing onto origin/$env:TARGET_BRANCH..."
+                git pull --rebase origin $env:TARGET_BRANCH
+                if ($LASTEXITCODE -ne 0) {
+                  throw "Failed to rebase release commit onto origin/$env:TARGET_BRANCH."
+                }
+              }
+
+              if (-not $pushed) {
+                throw "Failed to push release commit to $env:TARGET_BRANCH after 3 attempts."
+              }
+            }
+          }
+
+          $existingRemoteTag = git ls-remote --tags origin "refs/tags/$tagName"
+          if ([string]::IsNullOrWhiteSpace($existingRemoteTag)) {
+            git tag -f -a $tagName -m "Release SharedFoundation $tagName"
+            git push origin "refs/tags/$tagName"
+          }
+
+          $assets = @(
+            Get-ChildItem -Path './artifacts' -Filter 'SharedFoundation.*.nupkg' -File
+            Get-ChildItem -Path './artifacts' -Filter 'SharedFoundation.*.snupkg' -File
+          ) | Select-Object -ExpandProperty FullName -Unique
+
+          if ($assets.Count -eq 0) {
+            throw "No SharedFoundation package assets found in ./artifacts."
+          }
+
+          $releaseNotes = @(
+            "## SharedFoundation $tagName",
+            "",
+            "- $env:RELEASE_SUMMARY",
+            "",
+            "### Install from GitHub Packages",
+            '```bash',
+            "dotnet add package SharedFoundation --version $env:NEW_VERSION",
+            '```',
+            "",
+            "Feed URL: ``https://nuget.pkg.github.com/$env:REPO_OWNER/index.json``",
+            "Consumer setup guide: [docs/CONSUMING_PACKAGE.md](https://github.com/$env:REPO_FULL/blob/$tagName/docs/CONSUMING_PACKAGE.md)"
+          ) -join "`n"
+
+          gh release view $tagName --repo $env:REPO_FULL *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tagName @assets --clobber --repo $env:REPO_FULL
+          }
+          else {
+            $notesFile = Join-Path ([System.IO.Path]::GetTempPath()) "release-notes-$env:NEW_VERSION.md"
+            [System.IO.File]::WriteAllText($notesFile, $releaseNotes, [System.Text.UTF8Encoding]::new($false))
+            gh release create $tagName @assets `
+              --repo $env:REPO_FULL `
+              --title "SharedFoundation $tagName" `
+              --notes-file $notesFile
+          }

@@ -176,12 +176,8 @@ public sealed class SharedFoundationServiceExtensionsTests
             }
         }
 
-        var configuredLicense = Environment.GetEnvironmentVariable("ASPOSE_TEST_LICENSE_PATH");
-        var candidate = configuredLicense ?? Path.GetFullPath(Path.Combine(
-            AppContext.BaseDirectory,
-            "..", "..", "..", "..", "..",
-            "TAPS.Pricing", "Src", "Backend", "TAPS.Pricing", "WebApi", "Aspose.Total.NET.lic"));
-        Skip.When(configuredLicense is null && !File.Exists(candidate), "Licensed XLSX test requires ASPOSE_TEST_LICENSE_PATH or the local Pricing fixture.");
+        var candidate = Environment.GetEnvironmentVariable("ASPOSE_TEST_LICENSE_PATH");
+        Skip.When(string.IsNullOrWhiteSpace(candidate), "Licensed XLSX test requires ASPOSE_TEST_LICENSE_PATH.");
         await Assert.That(File.Exists(candidate)).IsTrue();
 
         var applied = FileServiceExtensions.EnsureAsposeLicense(requireLicense: true, licensePath: candidate);
